@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Ganancias</title>
+<script src="https://unpkg.com"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:sans-serif;background:#0f172a;color:#fff;margin:0;padding:12px}
+.card{background:#1e293b;padding:14px;border-radius:12px;margin-bottom:10px}
+h2{margin:0 0 10px;font-size:18px;color:#38bdf8;text-align:center}
+label{display:block;font-size:12px;color:#94a3b8;margin-bottom:4px}
+input[type="text"],input[type="email"],input[type="password"],input[type="number"],select{width:100%;padding:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#fff;font-size:15px;margin-bottom:8px}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.qbtns{display:flex;gap:4px;margin-bottom:8px}
+.qbtns button{flex:1;padding:8px 0;background:#334155;color:#fff;border:none;border-radius:6px;font-weight:bold;font-size:12px}
+.chk{display:flex;align-items:center;gap:8px;background:#0f172a;padding:9px 10px;border-radius:8px;margin-bottom:10px;border:1px solid #334155;font-size:13px;color:#e2e8f0}
+.chk input{width:18px;height:18px;margin:0;accent-color:#38bdf8}
+button.btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:bold;color:#fff;cursor:pointer}
+.verde{background:#10b981}.rojo{background:#ef4444}.azul{background:#3b82f6;margin-top:8px}.gris{background:#475569;margin-top:8px;font-size:13px;padding:9px}
+.btn-sq{padding:0 14px;border:none;border-radius:8px;font-weight:bold;color:#fff;margin-bottom:8px;flex:0 0 auto}
+.btn-mini{padding:5px 8px;border:none;border-radius:6px;font-size:11px;font-weight:bold;color:#fff;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.box{background:#0f172a;padding:10px;border-radius:8px}.full{grid-column:span 2;border:1px solid #10b981}
+.box span{font-size:11px;color:#94a3b8;display:block}.box strong{font-size:18px}.full strong{font-size:26px}
+.item{background:#0f172a;padding:9px;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:13px;border-left:4px solid #10b981}
+.item.loss{border-left-color:#ef4444}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:right}
+th,td{padding:7px 4px;border-bottom:1px solid #334155}th:first-child,td:first-child{text-align:center}
+.pos{color:#10b981;font-weight:bold}.neg{color:#ef4444;font-weight:bold}.neu{color:#38bdf8;font-weight:bold}
+.topbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h2>Control de Ganancias</h2>
+
+<div class="card" id="authBox">
+  <label style="text-align:center;font-size:14px;color:#e2e8f0;margin-bottom:10px">Iniciar Sesion o Crear Cuenta</label>
+  <input type="email" id="authEmail" placeholder="Correo electronico">
+  <input type="password" id="authPass" placeholder="Contrasena (min. 6 caracteres)">
+  <div class="row"><button class="btn verde" id="btnLogin">Entrar</button><button class="btn azul" id="btnReg" style="margin-top:0">Registrarme</button></div>
+  <p id="authMsg" style="font-size:12px;color:#f59e0b;text-align:center;margin:8px 0 0"></p>
+</div>
+
+<div id="mainApp" style="display:none">
+  <div class="topbar"><span>Usuario: <b id="userEmail"></b> <small id="syncStatus" style="color:#10b981">● Nube</small></span><button id="btnLogout" style="background:#334155;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer">Cerrar sesion</button></div>
+
+  <div class="card">
+    <label>Mentor Activo</label>
+    <div class="row"><select id="selM"></select><button class="btn-sq rojo" id="delM">Borrar</button></div>
+    <div class="row"><input type="text" id="newM" placeholder="Nombre nuevo mentor..." style="margin:0"><button class="btn-sq azul" id="addM" style="margin:0">+ Crear</button></div>
+  </div>
+
+  <div class="card" id="pAll" style="display:none">
+    <div class="grid"><div class="box full"><span>Ganancia Acumulada Global (Todos)</span><strong id="allGcia">$0,00</strong></div></div>
+    <div id="allList" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" id="p1">
+    <label>Capital operativo inicial para <b id="lblM1">Mentor 1</b> (Opcional)</label>
+    <input type="number" id="inIni" inputmode="decimal" placeholder="Ej: 30 (o dejalo vacio)">
+    <button class="btn verde" id="btnStart">Comenzar Jornada 1</button>
+    <button class="btn gris" id="btnSkipIni">Entrar sin capital inicial ($0,00)</button>
+  </div>
+
+  <div id="p2" style="display:none">
+    <div class="card grid">
+      <div class="box full"><span>Ganancia Acumulada (<b id="lblM2">Mentor 1</b>)</span><strong id="tBal">$0,00</strong></div>
+      <div class="box"><span>Ganancia Jornada <b id="nJor">1</b></span><strong id="tHoyGcia">$0,00</strong></div>
+      <div class="box"><span>Capital Operativo Activo</span><strong id="tAct" class="neu">$0,00</strong></div>
+    </div>
+
+    <div class="card">
+      <label>Ajustar Capital Operativo (Solo para calcular %)</label>
+      <div class="row">
+        <input type="number" id="inManual" inputmode="decimal" placeholder="Nuevo capital ($)" style="margin:0">
+        <button class="btn-sq verde" id="btnAddSaldo" style="margin:0">+ Sumar</button>
+        <button class="btn-sq azul" id="btnSetSaldo" style="margin:0">= Fijar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Partido / Nota (Opcional)</label>
+      <input type="text" id="inNota" placeholder="Ej: Partido 1">
+      <label>% de Capital usado -> Apostado: <b id="prevM" style="color:#f59e0b">$0,00</b></label>
+      <div class="qbtns" id="qBtns"><button data-p="15">15%</button><button data-p="25">25%</button><button data-p="50">50%</button><button data-p="65">65%</button><button data-p="75">75%</button><button data-p="100">100%</button></div>
+      <input type="number" id="inCap" inputmode="decimal" placeholder="Ej: 50">
+      <label>% de Ganancia -> Gcia estimada: <b id="prevG" style="color:#10b981">+$0,00</b></label>
+      <input type="number" id="inGcia" inputmode="decimal" placeholder="Ej: 5 o 25">
+      <label class="chk"><input type="checkbox" id="chkDesc"><span>Aplicar <b>10% descuento</b> sobre la ganancia</span></label>
+      <div class="row"><button class="btn verde" id="btnWin">Ganada</button><button class="btn rojo" id="btnLoss">Perdida</button></div>
+    </div>
+
+    <div class="card" id="cardHoy" style="display:none">
+      <label>Jugadas Jornada <b id="nJorL">1</b> (Neto hoy: <b id="netoHoy">$0,00</b>)</label>
+      <div id="listaHoy"></div>
+      <button class="btn azul" id="btnCerrar">Cerrar Jornada</button>
+    </div>
+
+    <div class="card" id="cardHist" style="display:none">
+      <label>Historial de Ganancias (Toca un dia para editar o eliminar)</label>
+      <table><thead><tr><th>Dia</th><th>Capital</th><th>Jug</th><th>Neto Dia</th><th>Gcia Acum.</th></tr></thead><tbody id="tbHist"></tbody></table>
+    </div>
+
+    <button class="btn gris" id="btnReset">Reiniciar este mentor</button>
+  </div>
+</div>
+<script>
+const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_KEY = 'sb_publishable_26msY4m9mxBNm6GN_SYy1w_z3UXzMYp';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let st = { act: 'Mentor 1', list: { 'Mentor 1': { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] } } };
+
+const fmt = n => '$' + n.toFixed(2).replace('.', ',');
+const fmtSign = n => (n >= 0 ? '+' : '') + fmt(n);
+const db = () => {
+  if (!st.list[st.act]) st.list[st.act] = { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
+  return st.list[st.act];
+};
+
+function recalcularHistorial(d) {
+  let acum = 0;
+  d.dias.forEach((dia, idx) => {
+    dia.num = idx + 1;
+    acum += (dia.neto || 0);
+    dia.gciaAcum = acum;
+  });
+  d.gciaHist = acum;
+}
+
+function calcEstado(d) {
+  recalcularHistorial(d);
+  let gHoy = 0;
+  d.hoy.forEach(x => { gHoy += (x.res || 0); });
+  return { saldoActual: d.saldo, gciaHoy: gHoy, gciaTotal: d.gciaHist + gHoy };
+}
+
+async function save() {
+  if (!currentUser) return;
+  $('syncStatus').innerText = 'Guardando...';
+  $('syncStatus').style.color = '#f59e0b';
+  const { error } = await sb.from('perfiles_datos').upsert({
+    user_id: currentUser.id,
+    email: currentUser.email,
+    datos: st
+  });
+  if (error) {
+    $('syncStatus').innerText = 'Error al guardar';
+    $('syncStatus').style.color = '#ef4444';
+  } else {
+    $('syncStatus').innerText = 'Guardado en nube';
+    $('syncStatus').style.color = '#10b981';
+  }
+}
+
+async function loadCloudData(user) {
+  currentUser = user;
+  $('userEmail').innerText = user.email;
+  $('authBox').style.display = 'none';
+  $('mainApp').style.display = 'block';
+  st = { act: 'Mentor 1', list: { 'Mentor 1': { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] } } };
+  const { data } = await sb.from('perfiles_datos').select('datos').eq('user_id', user.id).single();
+  if (data && data.datos && data.datos.list && Object.keys(data.datos.list).length > 0) {
+    st = data.datos;
+  }
+  render();
+}
+
+$('btnReg').onclick = async () => {
+  const em = $('authEmail').value.trim();
+  const pw = $('authPass').value;
+  if (!em || pw.length < 6) {
+    $('authMsg').innerText = 'Ingresa correo valido y clave de 6+ caracteres.';
+    return;
+  }
+  $('authMsg').innerText = 'Creando cuenta...';
+  const { data, error } = await sb.auth.signUp({ email: em, password: pw });
+  if (error) {
+    $('authMsg').innerText = 'Error: ' + error.message;
+    return;
+  }
+  if (data.user) {
+    $('authMsg').innerText = '';
+    loadCloudData(data.user);
+  }
+};
+
+$('btnLogin').onclick = async () => {
+  const em = $('authEmail').value.trim();
+  const pw = $('authPass').value;
+  if (!em || !pw) {
+    $('authMsg').innerText = 'Completa correo y contrasena.';
+    return;
+  }
+  $('authMsg').innerText = 'Ingresando...';
+  const { data, error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+  if (error) {
+    $('authMsg').innerText = 'Correo o contrasena incorrectos.';
+    return;
+  }
+  if (data.user) {
+    $('authMsg').innerText = '';
+    loadCloudData(data.user);
+  }
+};
+
+$('btnLogout').onclick = async () => {
+  await sb.auth.signOut();
+  currentUser = null;
+  $('mainApp').style.display = 'none';
+  $('authBox').style.display = 'block';
+};
+
+sb.auth.getSession().then(({ data: { session } }) => {
+  if (session && session.user) loadCloudData(session.user);
+});
+
+function upP() {
+  const d = db();
+  const cap = parseFloat($('inCap').value) || 0;
+  const gcia = parseFloat($('inGcia').value) || 0;
+  const desc = $('chkDesc').checked;
+  const ap = d.saldo * (cap / 100);
+  const br = ap * (gcia / 100);
+  const net = desc ? br * 0.9 : br;
+  $('prevM').innerText = fmt(ap);
+  $('prevG').innerText = '+' + fmt(net);
+}
+
+window.toggleDia = idx => {
+  const r = document.getElementById('detDia_' + idx);
+  if (r) r.style.display = r.style.display === 'none' ? 'table-row' : 'none';
+};
+
+window.delDia = idx => {
+  const d = db();
+  const dia = d.dias[idx];
+  if (!dia) return;
+  if (confirm('Eliminar el Dia ' + dia.num + ' (' + fmtSign(dia.neto) + ') del historial?')) {
+    d.dias.splice(idx, 1);
+    recalcularHistorial(d);
+    save();
+    render();
+  }
+};
+
+window.editDia = idx => {
+  const d = db();
+  const dia = d.dias[idx];
+  if (!dia) return;
+  if (d.hoy.length > 0) {
+    alert('Primero cerra o vacia las jugadas de la jornada actual antes de reabrir otra.');
+    return;
+  }
+  if (confirm('Reabrir el Dia ' + dia.num + ' para editar sus jugadas?')) {
+    d.hoy = [...(dia.jugadas || [])];
+    d.dias.splice(idx, 1);
+    recalcularHistorial(d);
+    save();
+    render();
+  }
+};
+
+function render() {
+  const ks = Object.keys(st.list);
+  if (st.act !== '__ALL__' && !st.list[st.act]) st.act = ks.at(0);
+  $('selM').innerHTML = ks.map(k => '<option value="' + k + '" ' + (k === st.act ? 'selected' : '') + '>' + k + '</option>').join('') + '<option value="__ALL__" ' + (st.act === '__ALL__' ? 'selected' : '') + '>Todos (Ganancias)</option>';
+
+  if (st.act === '__ALL__') {
+    $('p1').style.display = 'none';
+    $('p2').style.display = 'none';
+    $('pAll').style.display = 'block';
+    let sGcia = 0;
+    $('allList').innerHTML = ks.map(k => {
+      const d = st.list[k];
+      const est = calcEstado(d);
+      sGcia += est.gciaTotal;
+      const diasHtml = d.dias.length ? d.dias.map(x => '<div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;padding:3px 0;border-top:1px dashed #334155"><span>Dia ' + x.num + ' (' + x.cant + ' jug.)</span><span class="' + (x.neto >= 0 ? 'pos' : 'neg') + '">' + fmtSign(x.neto) + '</span></div>').join('') : '<div style="font-size:11px;color:#64748b;margin-top:4px">Sin jornadas cerradas</div>';
+      return '<div class="item ' + (est.gciaTotal >= 0 ? '' : 'loss') + '" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div><b>' + k + '</b><br><small style="color:#94a3b8">Capital operativo: ' + fmt(est.saldoActual) + '</small></div><div style="text-align:right"><b class="' + (est.gciaTotal >= 0 ? 'pos' : 'neg') + '" style="font-size:16px">' + fmtSign(est.gciaTotal) + '</b><br><small style="color:#94a3b8">Ganancia acum.</small></div></div>' + diasHtml + '</div>';
+    }).join('');
+    $('allGcia').innerText = fmtSign(sGcia);
+    $('allGcia').className = sGcia >= 0 ? 'pos' : 'neg';
+    return;
+  }
+
+  $('pAll').style.display = 'none';
+  $('lblM1').innerText = st.act;
+  $('lblM2').innerText = st.act;
+  const d = db();
+  if (!d.started && d.saldo <= 0) {
+    $('p1').style.display = 'block';
+    $('p2').style.display = 'none';
+    return;
+  }
+  $('p1').style.display = 'none';
+  $('p2').style.display = 'block';
+
+  const est = calcEstado(d);
+  const j = d.dias.length + 1;
+  $('nJor').innerText = j;
+  $('nJorL').innerText = j;
+  $('tBal').innerText = fmtSign(est.gciaTotal);
+  $('tBal').className = est.gciaTotal >= 0 ? 'pos' : 'neg';
+  $('tHoyGcia').innerText = fmtSign(est.gciaHoy);
+  $('tHoyGcia').className = est.gciaHoy >= 0 ? 'pos' : 'neg';
+  $('tAct').innerText = fmt(est.saldoActual);
+  upP();
+
+  $('cardHoy').style.display = d.hoy.length ? 'block' : 'none';
+  $('netoHoy').innerText = fmtSign(est.gciaHoy);
+  $('netoHoy').className = est.gciaHoy >= 0 ? 'pos' : 'neg';
+
+  $('listaHoy').innerHTML = d.hoy.map((x, i) => '<div class="item ' + (x.win ? '' : 'loss') + '"><div><b>' + x.nota + '</b><br><small>Uso:' + x.cap + '% (' + fmt(x.ap) + ') | ' + (x.win ? '+' + x.gcia + '%' : 'Perdida') + (x.win && x.desc ? ' (-10%)' : '') + '</small></div><div><span class="' + (x.res >= 0 ? 'pos' : 'neg') + '">' + fmtSign(x.res) + '</span> <button onclick="delB(' + i + ')" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer">X</button></div></div>').reverse().join('');
+
+  $('cardHist').style.display = d.dias.length ? 'block' : 'none';
+  $('tbHist').innerHTML = [...d.dias].reverse().map((x, revIdx) => {
+    const realIdx = d.dias.length - 1 - revIdx;
+    const jugList = (x.jugadas && x.jugadas.length) ? x.jugadas.map(jg => '<div style="display:flex;justify-content:space-between;padding:4px 6px;border-bottom:1px solid #1e293b;font-size:11px;text-align:left"><span>' + (jg.win ? '[G] ' : '[P] ') + '<b>' + jg.nota + '</b> (' + jg.cap + '% = ' + fmt(jg.ap) + ' | ' + (jg.win ? '+' + jg.gcia + '%' : 'Perdida') + (jg.win && jg.desc ? ' -10%' : '') + ')</span><span class="' + (jg.res >= 0 ? 'pos' : 'neg') + '">' + fmtSign(jg.res) + '</span></div>').join('') : '<div style="font-size:11px;color:#94a3b8;padding:4px">Sin detalle</div>';
+    return '<tr onclick="toggleDia(' + realIdx + ')" style="cursor:pointer"><td><b>Dia ' + x.num + '</b> v</td><td>' + fmt(x.base) + '</td><td style="text-align:center">' + x.cant + '</td><td class="' + (x.neto >= 0 ? 'pos' : 'neg') + '">' + fmtSign(x.neto) + '</td><td class="' + (x.gciaAcum >= 0 ? 'pos' : 'neg') + '"><b>' + fmtSign(x.gciaAcum) + '</b></td></tr><tr id="detDia_' + realIdx + '" style="display:none;background:#0f172a"><td colspan="5" style="padding:6px">' + jugList + '<div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end"><button class="btn-mini" style="background:#3b82f6" onclick="editDia(' + realIdx + ')">Reabrir y editar</button><button class="btn-mini" style="background:#ef4444" onclick="delDia(' + realIdx + ')">Eliminar dia</button></div></td></tr>';
+  }).join('');
+}
+
+$('selM').onchange = e => { st.act = e.target.value; save(); render(); };
+$('addM').onclick = () => {
+  const n = $('newM').value.trim();
+  if (!n || n === '__ALL__') return;
+  if (!st.list[n]) st.list[n] = { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
+  st.act = n;
+  $('newM').value = '';
+  save();
+  render();
+};
+$('delM').onclick = () => {
+  if (st.act === '__ALL__') return;
+  const ks = Object.keys(st.list);
+if (ks.length <= 1) { alert('Debe quedar al menos un mentor.'); return; }
+if (confirm('Eliminar a ' + st.act + ' y todo su historial?')) {
+delete st.list[st.act];
+st.act = Object.keys(st.list).at(0);
+save();
+render();
+}
+};
+$('btnStart').onclick = () => {
+const v = parseFloat($('inIni').value) || 0;
+st.list[st.act] = { started: true, saldo: v > 0 ? v : 0, gciaHist: 0, dias: [], hoy: [] };
+$('inIni').value = '';
+save();
+render();
+};
+$('btnSkipIni').onclick = () => {
+st.list[st.act] = { started: true, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
+$('inIni').value = '';
+save();
+render();
+};
+$('btnAddSaldo').onclick = () => {
+const m = parseFloat($('inManual').value);
+if (isNaN(m) || m === 0) return;
+const d = db();
+d.saldo = Math.max(0, d.saldo + m);
+$('inManual').value = '';
+save();
+render();
+};
+$('btnSetSaldo').onclick = () => {
+const m = parseFloat($('inManual').value);
+if (isNaN(m) || m < 0) return;
+const d = db();
+d.saldo = m;
+$('inManual').value = '';
+save();
+render();
+};
+$('qBtns').onclick = e => { if (e.target.dataset.p) { $('inCap').value = e.target.dataset.p; upP(); } };
+$('inCap').oninput = upP;
+$('inGcia').oninput = upP;
+$('chkDesc').onchange = upP;
+function addB(win) {
+const d = db();
+const cap = parseFloat($('inCap').value);
+const gcia = parseFloat($('inGcia').value);
+const desc = $('chkDesc').checked;
+if (!cap || cap <= 0 || cap > 100 || (win && (!gcia || gcia <= 0)) || d.saldo <= 0) {
+alert('Verifica capital operativo y porcentajes.');
+return;
+}
+const ap = d.saldo * (cap / 100);
+const br = ap * (gcia / 100);
+const res = win ? (desc ? br * 0.9 : br) : -ap;
+d.saldo = Math.max(0, d.saldo + res);
+d.hoy.push({ nota: $('inNota').value || 'Apuesta #' + (d.hoy.length + 1), cap, gcia: win ? gcia : -100, desc, ap, res, win });
+  $('inNota').value = '';
+  $('inCap').value = '';
+  $('inGcia').value = '';
+  save();
+  render();
+}
+
+window.delB = i => {
+  const d = db();
+  const item = d.hoy[i];
+  if (item) d.saldo = Math.max(0, d.saldo - item.res);
+  d.hoy.splice(i, 1);
+  save();
+  render();
+};
+$('btnWin').onclick = () => addB(true);
+$('btnLoss').onclick = () => addB(false);
+$('btnCerrar').onclick = () => {
+  const d = db();
+  if (!d.hoy.length) return;
+  const est = calcEstado(d);
+  d.dias.push({ num: d.dias.length + 1, base: d.saldo, cant: d.hoy.length, neto: est.gciaHoy, gciaAcum: est.gciaTotal, jugadas: [...d.hoy] });
+  d.hoy = [];
+  recalcularHistorial(d);
+  save();
+  render();
+};
+$('btnReset').onclick = () => {
+  if (confirm('Reiniciar ganancias y capital de ' + st.act + '?')) {
+    st.list[st.act] = { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
+    save();
+    render();
+  }
+};
+</script>
+</body>
+</html>
