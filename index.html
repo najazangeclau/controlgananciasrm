@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Ganancias</title>
 <script>
-const s=document.createElement('script');
+const s = document.createElement('script');
 s.src = 'https://unpkg.com' + '/@supabase/supabase-js@2';
 document.head.appendChild(s);
 </script>
-
-
 <style>
 *{box-sizing:border-box}
 body{font-family:sans-serif;background:#0f172a;color:#fff;margin:0;padding:12px}
@@ -20,12 +18,12 @@ label{display:block;font-size:12px;color:#94a3b8;margin-bottom:4px}
 input[type="text"],input[type="email"],input[type="password"],input[type="number"],select{width:100%;padding:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#fff;font-size:15px;margin-bottom:8px}
 .row{display:flex;gap:6px}.row>*{flex:1}
 .qbtns{display:flex;gap:4px;margin-bottom:8px}
-.qbtns button{flex:1;padding:8px 0;background:#334155;color:#fff;border:none;border-radius:6px;font-weight:bold;font-size:12px}
+.qbtns button{flex:1;padding:8px 0;background:#334155;color:#fff;border:none;border-radius:6px;font-weight:bold;font-size:12px;cursor:pointer}
 .chk{display:flex;align-items:center;gap:8px;background:#0f172a;padding:9px 10px;border-radius:8px;margin-bottom:10px;border:1px solid #334155;font-size:13px;color:#e2e8f0}
 .chk input{width:18px;height:18px;margin:0;accent-color:#38bdf8}
 button.btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:bold;color:#fff;cursor:pointer}
 .verde{background:#10b981}.rojo{background:#ef4444}.azul{background:#3b82f6;margin-top:8px}.gris{background:#475569;margin-top:8px;font-size:13px;padding:9px}
-.btn-sq{padding:0 14px;border:none;border-radius:8px;font-weight:bold;color:#fff;margin-bottom:8px;flex:0 0 auto}
+.btn-sq{padding:0 14px;border:none;border-radius:8px;font-weight:bold;color:#fff;margin-bottom:8px;flex:0 0 auto;cursor:pointer}
 .btn-mini{padding:5px 8px;border:none;border-radius:6px;font-size:11px;font-weight:bold;color:#fff;cursor:pointer}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
 .box{background:#0f172a;padding:10px;border-radius:8px}.full{grid-column:span 2;border:1px solid #10b981}
@@ -36,21 +34,37 @@ table{width:100%;border-collapse:collapse;font-size:12px;text-align:right}
 th,td{padding:7px 4px;border-bottom:1px solid #334155}th:first-child,td:first-child{text-align:center}
 .pos{color:#10b981;font-weight:bold}.neg{color:#ef4444;font-weight:bold}.neu{color:#38bdf8;font-weight:bold}
 .topbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;margin-bottom:8px}
+.link-btn{background:none;border:none;color:#38bdf8;font-size:12px;text-decoration:underline;cursor:pointer;display:block;margin:10px auto 0}
 </style>
 </head>
 <body>
+
 <h2>Control de Ganancias</h2>
 
 <div class="card" id="authBox">
   <label style="text-align:center;font-size:14px;color:#e2e8f0;margin-bottom:10px">Iniciar Sesion o Crear Cuenta</label>
   <input type="email" id="authEmail" placeholder="Correo electronico">
   <input type="password" id="authPass" placeholder="Contrasena (min. 6 caracteres)">
-  <div class="row"><button class="btn verde" id="btnLogin">Entrar</button><button class="btn azul" id="btnReg" style="margin-top:0">Registrarme</button></div>
+  <div class="row">
+    <button class="btn verde" id="btnLogin">Entrar</button>
+    <button class="btn azul" id="btnReg" style="margin-top:0">Registrarme</button>
+  </div>
+  <button class="link-btn" id="btnForgot">Olvide mi contrasena</button>
   <p id="authMsg" style="font-size:12px;color:#f59e0b;text-align:center;margin:8px 0 0"></p>
 </div>
 
+<div class="card" id="resetBox" style="display:none">
+  <label style="text-align:center;font-size:14px;color:#e2e8f0;margin-bottom:10px">Crear Nueva Contrasena</label>
+  <input type="password" id="newPass" placeholder="Nueva contrasena (min. 6 caracteres)">
+  <button class="btn verde" id="btnSavePass">Guardar nueva contrasena</button>
+  <p id="resetMsg" style="font-size:12px;color:#f59e0b;text-align:center;margin:8px 0 0"></p>
+</div>
+
 <div id="mainApp" style="display:none">
-  <div class="topbar"><span>Usuario: <b id="userEmail"></b> <small id="syncStatus" style="color:#10b981">● Nube</small></span><button id="btnLogout" style="background:#334155;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer">Cerrar sesion</button></div>
+  <div class="topbar">
+    <span>Usuario: <b id="userEmail"></b> <small id="syncStatus" style="color:#10b981">● Nube</small></span>
+    <button id="btnLogout" style="background:#334155;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer">Cerrar sesion</button>
+  </div>
 
   <div class="card">
     <label>Mentor Activo</label>
@@ -115,16 +129,9 @@ th,td{padding:7px 4px;border-bottom:1px solid #334155}th:first-child,td:first-ch
 <script>
 const SUPABASE_URL = 'https://roxulxhbzgkbmtxytjav' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_26msY4m9mxBNm6GN_SYy1w_z3UXzMYp';
-let sb;
-s.onload = () => {
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  sb.auth.getSession().then(({ data: { session } }) => {
-    if (session && session.user) loadCloudData(session.user);
-  });
-};
-
-
 const $ = id => document.getElementById(id);
+
+let sb = null;
 let currentUser = null;
 let st = { act: 'Mentor 1', list: { 'Mentor 1': { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] } } };
 
@@ -153,7 +160,7 @@ function calcEstado(d) {
 }
 
 async function save() {
-  if (!currentUser) return;
+  if (!currentUser || !sb) return;
   $('syncStatus').innerText = 'Guardando...';
   $('syncStatus').style.color = '#f59e0b';
   const { error } = await sb.from('perfiles_datos').upsert({
@@ -165,60 +172,76 @@ async function save() {
     $('syncStatus').innerText = 'Error al guardar';
     $('syncStatus').style.color = '#ef4444';
   } else {
-    $('syncStatus').innerText = 'Guardado en nube';
+    $('syncStatus').innerText = '● Guardado en nube';
     $('syncStatus').style.color = '#10b981';
   }
 }
-
 async function loadCloudData(user) {
   currentUser = user;
   $('userEmail').innerText = user.email;
   $('authBox').style.display = 'none';
+  $('resetBox').style.display = 'none';
   $('mainApp').style.display = 'block';
   st = { act: 'Mentor 1', list: { 'Mentor 1': { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] } } };
-  const { data } = await sb.from('perfiles_datos').select('datos').eq('user_id', user.id).single();
+  const { data } = await sb.from('perfiles_datos').select('datos').eq('user_id', user.id).maybeSingle();
   if (data && data.datos && data.datos.list && Object.keys(data.datos.list).length > 0) {
     st = data.datos;
   }
   render();
 }
 
+s.onload = () => {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      $('authBox').style.display = 'none';
+      $('mainApp').style.display = 'none';
+      $('resetBox').style.display = 'block';
+    } else if (session && session.user && $('resetBox').style.display === 'none') {
+      loadCloudData(session.user);
+    }
+  });
+};
+
 $('btnReg').onclick = async () => {
   const em = $('authEmail').value.trim();
   const pw = $('authPass').value;
-  if (!em || pw.length < 6) {
-    $('authMsg').innerText = 'Ingresa correo valido y clave de 6+ caracteres.';
-    return;
-  }
+  if (!em || pw.length < 6) return $('authMsg').innerText = 'Ingresa correo valido y clave de 6+ caracteres.';
   $('authMsg').innerText = 'Creando cuenta...';
   const { data, error } = await sb.auth.signUp({ email: em, password: pw });
-  if (error) {
-    $('authMsg').innerText = 'Error: ' + error.message;
-    return;
-  }
-  if (data.user) {
-    $('authMsg').innerText = '';
-    loadCloudData(data.user);
-  }
+  if (error) return $('authMsg').innerText = 'Error: ' + error.message;
+  if (data.user) { $('authMsg').innerText = ''; loadCloudData(data.user); }
 };
 
 $('btnLogin').onclick = async () => {
   const em = $('authEmail').value.trim();
   const pw = $('authPass').value;
-  if (!em || !pw) {
-    $('authMsg').innerText = 'Completa correo y contrasena.';
-    return;
-  }
+  if (!em || !pw) return $('authMsg').innerText = 'Completa correo y contrasena.';
   $('authMsg').innerText = 'Ingresando...';
   const { data, error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-  if (error) {
-    $('authMsg').innerText = 'Correo o contrasena incorrectos.';
-    return;
-  }
-  if (data.user) {
-    $('authMsg').innerText = '';
-    loadCloudData(data.user);
-  }
+  if (error) return $('authMsg').innerText = 'Correo o contrasena incorrectos.';
+  if (data.user) { $('authMsg').innerText = ''; loadCloudData(data.user); }
+};
+
+$('btnForgot').onclick = async () => {
+  const em = $('authEmail').value.trim();
+  if (!em) return $('authMsg').innerText = 'Escribe tu correo arriba primero para enviarte el enlace.';
+  $('authMsg').innerText = 'Enviando enlace de recuperacion...';
+  const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: window.location.origin });
+  if (error) return $('authMsg').innerText = 'Error: ' + error.message;
+  $('authMsg').style.color = '#10b981';
+  $('authMsg').innerText = '¡Listo! Revisa tu correo (y spam) para cambiar tu contrasena.';
+};
+
+$('btnSavePass').onclick = async () => {
+  const np = $('newPass').value;
+  if (np.length < 6) return $('resetMsg').innerText = 'La clave debe tener al menos 6 caracteres.';
+  $('resetMsg').innerText = 'Actualizando...';
+  const { data, error } = await sb.auth.updateUser({ password: np });
+  if (error) return $('resetMsg').innerText = 'Error: ' + error.message;
+  alert('Contrasena actualizada con exito.');
+  $('resetBox').style.display = 'none';
+  if (data.user) loadCloudData(data.user);
 };
 
 $('btnLogout').onclick = async () => {
@@ -227,11 +250,6 @@ $('btnLogout').onclick = async () => {
   $('mainApp').style.display = 'none';
   $('authBox').style.display = 'block';
 };
-
-sb.auth.getSession().then(({ data: { session } }) => {
-  if (session && session.user) loadCloudData(session.user);
-});
-
 function upP() {
   const d = db();
   const cap = parseFloat($('inCap').value) || 0;
@@ -265,10 +283,7 @@ window.editDia = idx => {
   const d = db();
   const dia = d.dias[idx];
   if (!dia) return;
-  if (d.hoy.length > 0) {
-    alert('Primero cerra o vacia las jugadas de la jornada actual antes de reabrir otra.');
-    return;
-  }
+  if (d.hoy.length > 0) return alert('Primero cerra o vacia las jugadas de la jornada actual antes de reabrir otra.');
   if (confirm('Reabrir el Dia ' + dia.num + ' para editar sus jugadas?')) {
     d.hoy = [...(dia.jugadas || [])];
     d.dias.splice(idx, 1);
@@ -278,9 +293,19 @@ window.editDia = idx => {
   }
 };
 
+window.delB = i => {
+  const d = db();
+  const item = d.hoy[i];
+  if (!item) return;
+  d.saldo = Math.max(0, d.saldo - item.res);
+  d.hoy.splice(i, 1);
+  save();
+  render();
+};
+
 function render() {
   const ks = Object.keys(st.list);
-  if (st.act !== '__ALL__' && !st.list[st.act]) st.act = ks.at(0);
+  if (st.act !== '__ALL__' && !st.list[st.act]) st.act = ks[0];
   $('selM').innerHTML = ks.map(k => '<option value="' + k + '" ' + (k === st.act ? 'selected' : '') + '>' + k + '</option>').join('') + '<option value="__ALL__" ' + (st.act === '__ALL__' ? 'selected' : '') + '>Todos (Ganancias)</option>';
 
   if (st.act === '__ALL__') {
@@ -338,6 +363,7 @@ function render() {
 }
 
 $('selM').onchange = e => { st.act = e.target.value; save(); render(); };
+
 $('addM').onclick = () => {
   const n = $('newM').value.trim();
   if (!n || n === '__ALL__') return;
@@ -347,83 +373,83 @@ $('addM').onclick = () => {
   save();
   render();
 };
+
 $('delM').onclick = () => {
   if (st.act === '__ALL__') return;
   const ks = Object.keys(st.list);
-if (ks.length <= 1) { alert('Debe quedar al menos un mentor.'); return; }
-if (confirm('Eliminar a ' + st.act + ' y todo su historial?')) {
-delete st.list[st.act];
-st.act = Object.keys(st.list).at(0);
-save();
-render();
-}
+  if (ks.length <= 1) return alert('Debe quedar al menos un mentor.');
+  if (confirm('Eliminar a ' + st.act + ' y todo su historial?')) {
+    delete st.list[st.act];
+    st.act = Object.keys(st.list)[0];
+    save();
+    render();
+  }
 };
+
 $('btnStart').onclick = () => {
-const v = parseFloat($('inIni').value) || 0;
-st.list[st.act] = { started: true, saldo: v > 0 ? v : 0, gciaHist: 0, dias: [], hoy: [] };
-$('inIni').value = '';
-save();
-render();
+  const v = parseFloat($('inIni').value) || 0;
+  st.list[st.act] = { started: true, saldo: v > 0 ? v : 0, gciaHist: 0, dias: [], hoy: [] };
+  $('inIni').value = '';
+  save();
+  render();
 };
+
 $('btnSkipIni').onclick = () => {
-st.list[st.act] = { started: true, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
-$('inIni').value = '';
-save();
-render();
+  st.list[st.act] = { started: true, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
+  $('inIni').value = '';
+  save();
+  render();
 };
+
 $('btnAddSaldo').onclick = () => {
-const m = parseFloat($('inManual').value);
-if (isNaN(m) || m === 0) return;
-const d = db();
-d.saldo = Math.max(0, d.saldo + m);
-$('inManual').value = '';
-save();
-render();
+  const m = parseFloat($('inManual').value);
+  if (isNaN(m) || m === 0) return;
+  const d = db();
+  d.saldo = Math.max(0, d.saldo + m);
+  $('inManual').value = '';
+  save();
+  render();
 };
+
 $('btnSetSaldo').onclick = () => {
-const m = parseFloat($('inManual').value);
-if (isNaN(m) || m < 0) return;
-const d = db();
-d.saldo = m;
-$('inManual').value = '';
-save();
-render();
+  const m = parseFloat($('inManual').value);
+  if (isNaN(m) || m < 0) return;
+  const d = db();
+  d.saldo = m;
+  $('inManual').value = '';
+  save();
+  render();
 };
+
 $('qBtns').onclick = e => { if (e.target.dataset.p) { $('inCap').value = e.target.dataset.p; upP(); } };
 $('inCap').oninput = upP;
 $('inGcia').oninput = upP;
 $('chkDesc').onchange = upP;
+
 function addB(win) {
-const d = db();
-const cap = parseFloat($('inCap').value);
-const gcia = parseFloat($('inGcia').value);
-const desc = $('chkDesc').checked;
-if (!cap || cap <= 0 || cap > 100 || (win && (!gcia || gcia <= 0)) || d.saldo <= 0) {
-alert('Verifica capital operativo y porcentajes.');
-return;
-}
-const ap = d.saldo * (cap / 100);
-const br = ap * (gcia / 100);
-const res = win ? (desc ? br * 0.9 : br) : -ap;
-d.saldo = Math.max(0, d.saldo + res);
-d.hoy.push({ nota: $('inNota').value || 'Apuesta #' + (d.hoy.length + 1), cap, gcia: win ? gcia : -100, desc, ap, res, win });
+  const d = db();
+  const cap = parseFloat($('inCap').value);
+  const gcia = parseFloat($('inGcia').value);
+  const desc = $('chkDesc').checked;
+  if (!cap || cap <= 0 || cap > 100 || (win && (!gcia || gcia <= 0)) || d.saldo <= 0) {
+    return alert('Verifica capital operativo y porcentajes.');
+  }
+  const ap = d.saldo * (cap / 100);
+  const br = win ? ap * (gcia / 100) : 0;
+  const res = win ? (desc ? br * 0.9 : br) : -ap;
+  const nota = $('inNota').value.trim() || ('Jugada ' + (d.hoy.length + 1));
+
+  d.saldo = Math.max(0, d.saldo + res);
+  d.hoy.push({ nota, cap, ap, gcia: win ? gcia : 0, desc, win, res });
+
   $('inNota').value = '';
-  $('inCap').value = '';
-  $('inGcia').value = '';
   save();
   render();
 }
 
-window.delB = i => {
-  const d = db();
-  const item = d.hoy[i];
-  if (item) d.saldo = Math.max(0, d.saldo - item.res);
-  d.hoy.splice(i, 1);
-  save();
-  render();
-};
 $('btnWin').onclick = () => addB(true);
 $('btnLoss').onclick = () => addB(false);
+
 $('btnCerrar').onclick = () => {
   const d = db();
   if (!d.hoy.length) return;
@@ -434,6 +460,7 @@ $('btnCerrar').onclick = () => {
   save();
   render();
 };
+
 $('btnReset').onclick = () => {
   if (confirm('Reiniciar ganancias y capital de ' + st.act + '?')) {
     st.list[st.act] = { started: false, saldo: 0, gciaHist: 0, dias: [], hoy: [] };
